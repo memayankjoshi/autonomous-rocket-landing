@@ -1,0 +1,25 @@
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.ipynb_checkpoints/
+
+# Training artifacts and checkpoints
+*.zip
+logs/
+!logs/.gitkeep
+experiments/baseline/logs/
+experiments/shaped_reward/logs/
+
+# Tensorboard
+events.out.tfevents.*
+
+# System files
+.DS_Store
+Thumbs.db
+

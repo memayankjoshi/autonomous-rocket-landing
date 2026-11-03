@@ -1,0 +1,46 @@
+# PPO Configuration for Autonomous Rocket Landing
+
+env:
+  id: "LunarLander-v3"
+  continuous: false
+  seed: 42
+
+reward_shaping:
+  enabled: true
+  # Weights for custom reward shaping terms
+  position_weight: 1.0        # Distance to landing pad (0, 0)
+  velocity_weight: 1.0        # Penalize excessive velocity
+  vertical_speed_target: 0.2  # Desired descent speed near touchdown
+  tilt_penalty_scale: 1.5      # Altitude-dependent tilt penalty
+  angular_velocity_weight: 0.5 # Penalize rotational spinning
+  fuel_penalty_weight: 0.5     # Penalize fuel consumption
+  smoothness_penalty: 0.1     # Penalize rapid thruster switching
+  touchdown_bonus: 100.0      # Successful landing bonus
+  crash_penalty: -100.0       # Crash penalty
+
+policy:
+  net_arch:
+    pi: [128, 128]            # Policy network hidden layers
+    vf: [128, 128]            # Value network hidden layers
+  activation_fn: "relu"       # Options: relu, tanh
+
+ppo:
+  learning_rate: 0.0003
+  n_steps: 1024
+  batch_size: 64
+  n_epochs: 10
+  gamma: 0.999
+  gae_lambda: 0.98
+  clip_range: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+
+training:
+  total_timesteps: 300000
+  eval_freq: 10000
+  n_eval_episodes: 20
+  save_freq: 50000
+  log_interval: 10
+  models_dir: "models"
+  logs_dir: "logs"
