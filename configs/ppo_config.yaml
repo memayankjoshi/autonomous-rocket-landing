@@ -7,22 +7,22 @@ env:
 
 reward_shaping:
   enabled: true
-  # Weights for custom reward shaping terms
-  position_weight: 1.0        # Distance to landing pad (0, 0)
-  velocity_weight: 1.0        # Penalize excessive velocity
-  vertical_speed_target: 0.2  # Desired descent speed near touchdown
-  tilt_penalty_scale: 1.5      # Altitude-dependent tilt penalty
-  angular_velocity_weight: 0.5 # Penalize rotational spinning
-  fuel_penalty_weight: 0.5     # Penalize fuel consumption
-  smoothness_penalty: 0.1     # Penalize rapid thruster switching
-  touchdown_bonus: 100.0      # Successful landing bonus
-  crash_penalty: -100.0       # Crash penalty
+  mode: "additive"            # Options: "additive", "custom", "none"
+  position_weight: 1.0        # Target position penalty weight
+  velocity_weight: 1.0        # Velocity deviation penalty weight
+  vertical_speed_target: 0.2  # Configurable target descent speed near touchdown
+  tilt_penalty_scale: 1.5     # Altitude-dependent tilt penalty scale
+  angular_velocity_weight: 0.5# Rotational velocity damping
+  fuel_penalty_weight: 0.5    # Thruster propellant consumption penalty
+  smoothness_penalty: 0.1     # Action chattering penalty
+  touchdown_bonus: 50.0       # Additional terminal landing bonus
+  crash_penalty: -50.0        # Additional terminal crash penalty
 
 policy:
   net_arch:
-    pi: [128, 128]            # Policy network hidden layers
-    vf: [128, 128]            # Value network hidden layers
-  activation_fn: "relu"       # Options: relu, tanh
+    pi: [128, 128]
+    vf: [128, 128]
+  activation_fn: "relu"
 
 ppo:
   learning_rate: 0.0003
