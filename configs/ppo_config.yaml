@@ -12,7 +12,7 @@ reward_shaping:
   velocity_weight: 1.0        # Velocity deviation penalty weight
   vertical_speed_target: 0.2  # Configurable target descent speed near touchdown
   tilt_penalty_scale: 1.5     # Altitude-dependent tilt penalty scale
-  angular_velocity_weight: 0.5# Rotational velocity damping
+  angular_velocity_weight: 0.5 # Rotational velocity damping
   fuel_penalty_weight: 0.5    # Thruster propellant consumption penalty
   smoothness_penalty: 0.1     # Action chattering penalty
   touchdown_bonus: 50.0       # Additional terminal landing bonus

@@ -1,0 +1,17 @@
+{
+  "model_path": "experiments/shaped_reward/additive_seed42/best_model/best_model.zip",
+  "n_episodes": 50,
+  "success_rate_percent": 86.0,
+  "crash_rate_percent": 12.0,
+  "timeout_rate_percent": 2.0,
+  "mean_original_reward": 234.91018150731182,
+  "std_original_reward": 44.09480555338402,
+  "min_original_reward": 15.2634085492885,
+  "max_original_reward": 293.9808322813786,
+  "mean_touchdown_speed": 0.0,
+  "mean_impact_speed": 0.023758694529533386,
+  "mean_episode_length": 414.36,
+  "mean_main_engine_usage": 0.0,
+  "mean_side_engine_usage": 0.0,
+  "mean_final_distance_to_center": 0.07554053301922976
+}

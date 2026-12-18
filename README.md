@@ -2,11 +2,28 @@
 
 A 2D rocket learns to land with PPO (Proximal Policy Optimization) on LunarLander-v3 from Gymnasium (Box2D). The main question is reward shaping: how extra reward terms for tilt, descent speed, spin, fuel and smooth thrust change what the agent learns.
 
-Three reward modes are compared:
+Two reward modes are compared:
 
 - `none` (baseline): the standard reward
 - `additive`: the standard reward plus shaping terms
-- `custom`: a replacement reward
+
+## Results
+
+PPO, 150k timesteps per run, seed 42. Each policy was then scored over 50 episodes on the unshaped environment.
+
+| | Baseline | Additive shaping |
+|---|---|---|
+| Success rate | 44% | **86%** |
+| Crash rate | 56% | 12% |
+| Timeout rate | 0% | 2% |
+| Mean reward (original) | 202 ± 97 | 235 ± 44 |
+| Mean distance from pad | 0.24 | 0.08 |
+
+With the same training budget, shaping nearly doubled the landing rate. It also landed closer to the pad and had less variance from episode to episode.
+
+![Training curves](experiments/comparison_curve.png)
+
+The training curve for the shaped run is plotted on its own shaped reward, which includes the penalty terms. That is why it sits lower than the baseline during training, even though it scores higher at evaluation. This is one seed only; more seeds would tighten the numbers.
 
 ## Layout
 

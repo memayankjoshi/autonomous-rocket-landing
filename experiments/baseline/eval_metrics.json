@@ -1,0 +1,17 @@
+{
+  "model_path": "experiments/baseline/baseline_seed42/best_model/best_model.zip",
+  "n_episodes": 50,
+  "success_rate_percent": 44.0,
+  "crash_rate_percent": 56.00000000000001,
+  "timeout_rate_percent": 0.0,
+  "mean_original_reward": 201.727060875553,
+  "std_original_reward": 96.69183191795642,
+  "min_original_reward": -78.5913720408693,
+  "max_original_reward": 289.6204150208549,
+  "mean_touchdown_speed": 0.0,
+  "mean_impact_speed": 0.0465787248685956,
+  "mean_episode_length": 278.46,
+  "mean_main_engine_usage": 0.0,
+  "mean_side_engine_usage": 0.0,
+  "mean_final_distance_to_center": 0.23999810356646775
+}
