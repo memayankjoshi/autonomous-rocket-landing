@@ -13,13 +13,17 @@ PPO, 150k timesteps per run, seed 42. Each policy was then scored over 50 episod
 
 | | Baseline | Additive shaping |
 |---|---|---|
-| Success rate | 44% | **86%** |
-| Crash rate | 56% | 12% |
-| Timeout rate | 0% | 2% |
+| Clean landing | 44% | **86%** |
+| Crash (the game's −100 ending) | 18% | **2%** |
+| Timeout | 0% | 2% |
 | Mean reward (original) | 202 ± 97 | 235 ± 44 |
+| Touchdown speed, clean landings | 0.20 | 0.16 |
 | Mean distance from pad | 0.24 | 0.08 |
+| Main / side engine use (% of frames) | 40 / 11 | 49 / 26 |
 
-With the same training budget, shaping nearly doubled the landing rate. It also landed closer to the pad and had less variance from episode to episode.
+A clean landing means both legs down, upright (tilt ≤ 0.2 rad) and slow (speed ≤ 0.35) when the episode ends. Some episodes end at rest on the ground without meeting that bar. Those are neither clean landings nor crashes, so the rows don't add up to 100%. Touchdown speed is measured at first leg contact.
+
+With the same training budget, shaping nearly doubled the clean-landing rate and almost removed crashes. It also landed closer to the pad and varied less from episode to episode. The price is more side-engine use.
 
 ![Training curves](experiments/comparison_curve.png)
 

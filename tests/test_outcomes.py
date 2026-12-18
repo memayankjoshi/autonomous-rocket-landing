@@ -1,6 +1,7 @@
 """Unit tests for evaluation outcome classification and speed metrics."""
 
 import unittest
+import gymnasium as gym
 import numpy as np
 
 from environment.reward_shaping import classify_outcome
@@ -116,6 +117,63 @@ class TestOutcomeClassification(unittest.TestCase):
         # Verify initial states
         self.assertEqual(tracker.episode_length, 0)
         env.close()
+
+
+class _ScriptedEnv(gym.Env):
+    """Replays fixed observations so the wrapper's speed and thruster tracking can be checked."""
+
+    def __init__(self, observations, final_reward):
+        self.observations = [np.array(o, dtype=np.float32) for o in observations]
+        self.final_reward = final_reward
+        self.observation_space = gym.spaces.Box(-np.inf, np.inf, (8,), np.float32)
+        self.action_space = gym.spaces.Discrete(4)
+        self.i = 0
+
+    def reset(self, **kwargs):
+        self.i = 0
+        return self.observations[0], {}
+
+    def step(self, action):
+        self.i += 1
+        done = self.i == len(self.observations) - 1
+        return self.observations[self.i], (self.final_reward if done else 0.0), done, False, {}
+
+
+
+class TestWrapperSpeeds(unittest.TestCase):
+
+    def _run(self, observations, final_reward, actions):
+        env = OutcomeTrackingWrapper(_ScriptedEnv(observations, final_reward))
+        env.reset()
+        info = {}
+        for a in actions:
+            _, _, term, trunc, info = env.step(np.array(a))
+            if term or trunc:
+                break
+        return info
+
+    def test_touchdown_speed_is_at_first_contact_not_at_rest(self):
+        obs = [
+            [0, 1.0, 0.0, -0.5, 0, 0, 0, 0],
+            [0, 0.5, 0.0, -0.3, 0, 0, 0, 0],   # speed 0.3 just before contact
+            [0, 0.0, 0.0, -0.1, 0, 0, 1, 1],   # first leg contact
+            [0, 0.0, 0.0, 0.0, 0, 0, 1, 1],    # at rest -> success
+        ]
+        stats = self._run(obs, 100.0, [2, 2, 0])["episode_stats"]
+        self.assertTrue(stats["is_success"])
+        self.assertAlmostEqual(stats["touchdown_speed"], 0.3, places=5)
+        self.assertAlmostEqual(stats["main_engine_ratio"], 2 / 3)
+
+    def test_impact_speed_is_before_collision(self):
+        obs = [
+            [0, 1.0, 0.0, -1.0, 0, 0, 0, 0],
+            [0, 0.5, 0.0, -1.2, 0, 0, 0, 0],   # speed 1.2 before impact
+            [0, 0.0, 0.0, 0.0, 0.9, 0, 0, 0],  # body hits ground -> crash
+        ]
+        stats = self._run(obs, -100.0, [1, 3])["episode_stats"]
+        self.assertTrue(stats["is_crash"])
+        self.assertAlmostEqual(stats["impact_speed"], 1.2, places=5)
+        self.assertAlmostEqual(stats["side_engine_ratio"], 1.0)
 
 
 if __name__ == "__main__":

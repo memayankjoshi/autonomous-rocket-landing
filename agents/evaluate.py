@@ -47,6 +47,7 @@ def evaluate_agent(
     lengths: List[int] = []
     successes: List[bool] = []
     crashes: List[bool] = []
+    hard_crashes: List[bool] = []
     timeouts: List[bool] = []
     touchdown_speeds: List[float] = []
     impact_speeds: List[float] = []
@@ -58,24 +59,16 @@ def evaluate_agent(
         obs, info = env.reset(seed=seed + ep)
         ep_reward = 0.0
         steps = 0
-        main_fires = 0
-        side_fires = 0
 
         while True:
             action, _states = model.predict(obs, deterministic=True)
-            if isinstance(action, (int, np.integer)):
-                if action == 2:
-                    main_fires += 1
-                elif action in (1, 3):
-                    side_fires += 1
-
             obs, reward, terminated, truncated, info = env.step(action)
             ep_reward += reward
             steps += 1
 
             if terminated or truncated:
                 final_x = float(abs(obs[0]))
-                final_speed = float(np.sqrt(obs[2] ** 2 + obs[3] ** 2))
+                stats = info["episode_stats"]
 
                 is_success = bool(info.get("is_success", False))
                 is_crash = bool(info.get("is_crash", False))
@@ -85,15 +78,17 @@ def evaluate_agent(
                 lengths.append(steps)
                 successes.append(is_success)
                 crashes.append(is_crash)
+                # The game itself ends a crash or fly-off with a -100 reward; is_crash is stricter.
+                hard_crashes.append(bool(terminated and reward <= -100.0))
                 timeouts.append(is_timeout)
-                main_engine_usages.append(main_fires / max(1, steps))
-                side_engine_usages.append(side_fires / max(1, steps))
+                main_engine_usages.append(stats["main_engine_ratio"])
+                side_engine_usages.append(stats["side_engine_ratio"])
                 final_x_positions.append(final_x)
 
                 if is_success:
-                    touchdown_speeds.append(final_speed)
+                    touchdown_speeds.append(stats["touchdown_speed"])
                 elif is_crash:
-                    impact_speeds.append(final_speed)
+                    impact_speeds.append(stats["impact_speed"])
 
                 break
 
@@ -107,6 +102,7 @@ def evaluate_agent(
         "n_episodes": n_episodes,
         "success_rate_percent": float(np.mean(successes) * 100),
         "crash_rate_percent": float(np.mean(crashes) * 100),
+        "hard_crash_rate_percent": float(np.mean(hard_crashes) * 100),
         "timeout_rate_percent": float(np.mean(timeouts) * 100),
         "mean_original_reward": float(np.mean(rewards)),
         "std_original_reward": float(np.std(rewards)),
@@ -125,7 +121,8 @@ def evaluate_agent(
 
     print("\n--- Evaluation Summary ---")
     print(f"Success Rate:            {metrics['success_rate_percent']:.1f}%")
-    print(f"Crash Rate:              {metrics['crash_rate_percent']:.1f}%")
+    print(f"Crash Rate:              {metrics['crash_rate_percent']:.1f}% (not a clean landing)")
+    print(f"Hard Crash Rate:         {metrics['hard_crash_rate_percent']:.1f}% (game's -100 crash)")
     print(f"Timeout Rate:            {metrics['timeout_rate_percent']:.1f}%")
     print(f"Mean Original Reward:    {metrics['mean_original_reward']:.2f} +/- {metrics['std_original_reward']:.2f}")
     print(f"Mean Touchdown Speed:    {touchdown_str} (successful landings)")

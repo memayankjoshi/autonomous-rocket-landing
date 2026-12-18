@@ -122,11 +122,7 @@ class RocketRewardShapingWrapper(gym.RewardWrapper):
         info["is_crash"] = is_crash
         info["is_timeout"] = is_timeout
         info["speed"] = speed
-
-        if is_success:
-            info["touchdown_speed"] = speed
-        elif is_crash:
-            info["impact_speed"] = speed
+        # touchdown/impact speeds are measured by OutcomeTrackingWrapper
 
         self.last_obs = obs
         self.last_action = action

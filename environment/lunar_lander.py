@@ -17,13 +17,18 @@ class OutcomeTrackingWrapper(gym.Wrapper):
         self.episode_length = 0
         self.main_engine_count = 0
         self.side_engine_count = 0
+        self.prev_speed = 0.0
+        self.contact_speed = None
 
     def reset(self, **kwargs):
         self.episode_original_reward = 0.0
         self.episode_length = 0
         self.main_engine_count = 0
         self.side_engine_count = 0
-        return self.env.reset(**kwargs)
+        obs, info = self.env.reset(**kwargs)
+        self.prev_speed = float(np.hypot(obs[2], obs[3]))
+        self.contact_speed = None
+        return obs, info
 
     def step(self, action):
         obs, reward, terminated, truncated, info = self.env.step(action)
@@ -33,12 +38,20 @@ class OutcomeTrackingWrapper(gym.Wrapper):
         orig_reward = info.get("original_reward", reward)
         self.episode_original_reward += orig_reward
 
-        # Track thruster firings
-        if isinstance(action, (int, np.integer)):
-            if action == 2:
+        # Track thruster firings (SB3 predict returns a 0-d array, not an int)
+        if np.size(action) == 1:
+            a = int(np.asarray(action).item())
+            if a == 2:
                 self.main_engine_count += 1
-            elif action in (1, 3):
+            elif a in (1, 3):
                 self.side_engine_count += 1
+
+        # The terminal state is at rest (landing) or post-collision (crash), so its
+        # speed is ~0. Measure speed at first leg contact and just before impact instead.
+        impact_speed = self.prev_speed
+        self.prev_speed = float(np.hypot(obs[2], obs[3]))
+        if self.contact_speed is None and (obs[6] or obs[7]):
+            self.contact_speed = impact_speed
 
         if terminated or truncated:
             # Classify outcome if not already classified by RocketRewardShapingWrapper
@@ -57,14 +70,14 @@ class OutcomeTrackingWrapper(gym.Wrapper):
                 is_crash = info["is_crash"]
                 is_timeout = info["is_timeout"]
 
-            vx, vy = float(obs[2]), float(obs[3])
-            speed = float(np.sqrt(vx**2 + vy**2))
+            speed = self.prev_speed
             info["speed"] = speed
+            touchdown = self.contact_speed if self.contact_speed is not None else impact_speed
 
             if is_success:
-                info["touchdown_speed"] = speed
+                info["touchdown_speed"] = touchdown
             elif is_crash:
-                info["impact_speed"] = speed
+                info["impact_speed"] = impact_speed
 
             info["episode_stats"] = {
                 "episode_length": self.episode_length,
@@ -75,8 +88,8 @@ class OutcomeTrackingWrapper(gym.Wrapper):
                 "is_crash": is_crash,
                 "is_timeout": is_timeout,
                 "final_speed": speed,
-                "touchdown_speed": speed if is_success else None,
-                "impact_speed": speed if is_crash else None,
+                "touchdown_speed": touchdown if is_success else None,
+                "impact_speed": impact_speed if is_crash else None,
             }
 
         return obs, reward, terminated, truncated, info
